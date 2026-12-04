@@ -20,6 +20,7 @@
     "polkit": {
       "authenticate": "Autentisera",
       "authenticating": "Autentiserar...",
+      "authentication-failed": "Autentisering misslyckades",
       "default-message": "Autentisering krävs",
       "invalid-password": "Ogiltigt lösenord",
       "password-placeholder": "Lösenord",
@@ -96,6 +97,11 @@
       "zoom-in": "Zooma in (Ctrl++)",
       "zoom-out": "Zooma ut (Ctrl+-)",
       "zoom-reset": "Anpassa till vyn (Ctrl+0)"
+    },
+    "color-picker": {
+      "copied": "Färg kopierad",
+      "copy-failed": "Kunde inte kopiera färgen",
+      "hint": "Klicka, tryck på {pick} eller mellanslag för att kopiera · Rulla för att zooma · {move} flytta en pixel (Shift: 10) · {cancel} för att avbryta"
     },
     "screenshot": {
       "annotate-export-failed": "Kunde inte skapa den kommenterade bilden",
@@ -416,6 +422,7 @@
       "password-prompt": "Ange lösenord",
       "password-prompt-for": "Mata in lösenord för {ssid}",
       "phase2-auth": "Intern autentisering",
+      "priority": "Prioritet",
       "saved": "Sparad",
       "unavailable-detail": "Installera och aktivera NetworkManager, wpa_supplicant eller iwd för att hantera nätverk här.",
       "unavailable-title": "Nätverkstjänst otillgänglig",
@@ -852,9 +859,9 @@
     "context-menu": {
       "open": "Öppna",
       "pin": "Fäst i programstartaren",
-      "pin-to-dock": "Fäst till dock",
+      "pin-to-dock": "Fäst till dockan",
       "unpin": "Lossa från programstartaren",
-      "unpin-from-dock": "Lossa från dock"
+      "unpin-from-dock": "Lossa från dockan"
     },
     "empty": {
       "loading": "Läser in resultat…",
@@ -3125,7 +3132,7 @@
         },
         "calendar-credentials": {
           "button": "Försök igen",
-          "description-cancelled": "Nyckelhanterarens dialog blev avbruten. Försök igen när du är redo.",
+          "description-cancelled": "Nyckelhanterarens dialogruta avbröts. Försök igen när du är redo.",
           "description-error": "Misslyckades att hämta inloggningsuppgifter för kalendern från nyckelhanteraren.",
           "description-locked": "Inloggningsuppgifter för kalendern är låsta eller nekades av nyckelhanteraren. Lås upp nyckelhanteraren och försök igen.",
           "description-migration": "Okrypterade inloggningsuppgifter för kalendern väntar på att flyttas till nyckelhanteraren. De används inte för att synka kalendrar.",
@@ -3700,21 +3707,9 @@
           "description": "Lägg till ett suffix för bildtagningsläget, exempelvis -region, -annotated, -window eller -desktop, i sparade filnamn",
           "label": "Lägg till lägessuffix"
         },
-        "screenshot-close-on-copy": {
-          "description": "Stäng efter lyckad kopiering från redigeraren, även när den öppnas direkt",
-          "label": "Stäng redigeraren efter kopiering"
-        },
-        "screenshot-close-on-save": {
-          "description": "Stäng efter att bilden sparats i redigeraren, även när den öppnas direkt",
-          "label": "Stäng redigeraren efter sparande"
-        },
         "screenshot-confirm-region": {
           "description": "När ett område markerats, behåll överlägget öppet tills du bekräftar med Retur eller mellanslag",
           "label": "Bekräfta område"
-        },
-        "screenshot-copy-on-close": {
-          "description": "Kopiera den redigerade bilden till urklipp när redigeraren stängs med avbrytknappen eller stängningsknappen",
-          "label": "Kopiera vid stängning"
         },
         "screenshot-copy-to-clipboard": {
           "description": "Placera den tagna PNG-bilden i urklipp",
@@ -4120,6 +4115,10 @@
             "description": "Skriv ut senaste texten i urklipp (tomt om urklippet saknar text)",
             "label": "Skriv ut urklippstext"
           },
+          "color-pick": {
+            "description": "Välj en färg från skärmen och kopiera dess hexvärde",
+            "label": "Välj färg"
+          },
           "color-scheme-get": {
             "description": "Skriv ut aktivt färgschema: <source> <name> (källan är builtin, wallpaper, community eller custom)",
             "label": "Hämta färgschema"
@@ -4271,6 +4270,14 @@
           "nightlight-force-toggle": {
             "description": "Slå på eller av tvingat nattljusläge",
             "label": "Växla tvingat nattljus"
+          },
+          "nightlight-temperature-clear": {
+            "description": "Återställ nattljuset till dess schemalagda eller tvingade färgtemperatur",
+            "label": "Återställ nattljusets färgtemperatur"
+          },
+          "nightlight-temperature-set": {
+            "description": "Åsidosätt nattljusets färgtemperatur (1000–10000 K)",
+            "label": "Ange nattljusets färgtemperatur"
           },
           "nightlight-toggle": {
             "description": "Slå på eller av nattljusschemat",
@@ -4681,6 +4688,10 @@
         "change-color-on-hover": {
           "description": "Ändra arbetsytans fyllnings- och etikettfärger när muspekaren hålls över den",
           "label": "Ändra färg vid muspekning"
+        },
+        "circular-album-art": {
+          "description": "Visa albumomslaget som en cirkel i stället för att använda panelkapselns hörnradie",
+          "label": "Cirkulärt albumomslag"
         },
         "color": {
           "description": "Färgroll för denna widgets ikon och etikett; fasta hexadecimala färgvärden stöds också",
@@ -5294,6 +5305,7 @@
         "caffeine": "Koffein",
         "clipboard": "Urklipp",
         "clock": "Klocka",
+        "color-picker": "Färgväljare",
         "control-center": "Kontrollcenter",
         "custom-button": "Anpassad knapp",
         "keyboard-layout": "Tangentbordslayout",

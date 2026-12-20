@@ -87,7 +87,16 @@ libqalculate_dep    = dependency('libqalculate')
 libxml2_dep         = dependency('libxml-2.0')
 md4c_dep            = dependency('md4c')
 nlohmann_dep        = dependency('nlohmann_json')
-tomlplusplus_dep    = dependency('tomlplusplus')
+# toml++ is consumed header-only (no libtomlplusplus link) to avoid a libc++
+# RTTI mismatch across the shared-library boundary (issue #5882): an exception
+# thrown from libtomlplusplus.so never matches catch(toml::parse_error) in the
+# executable and aborts. pkg-config is kept only to locate the headers.
+tomlplusplus_pkg    = dependency('tomlplusplus')
+tomlplusplus_inc    = tomlplusplus_pkg.get_variable('includedir')
+tomlplusplus_dep    = declare_dependency(
+  include_directories: tomlplusplus_inc,
+  compile_args: ['-DTOML_HEADER_ONLY=1', '-DTOML_SHARED_LIB=0'],
+)
 libical_dep         = dependency('libical')
 pam_dep             = cc.find_library('pam')
 dl_dep              = cpp.find_library('dl', required: false)

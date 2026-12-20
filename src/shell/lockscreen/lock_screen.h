@@ -183,6 +183,7 @@ private:
   bool m_lockStarting = false;
   bool m_desktopCapturesPrimed = false;
   std::uint64_t m_desktopCaptureGeneration = 0;
+  // Surfaces deferred: m_lock exists/pending but no lock surfaces have been created yet (e.g. zero outputs).
   bool m_lockDeferred = false;
   bool m_transitionSuppressed = false;
   bool m_unlocking = false;
@@ -206,6 +207,9 @@ private:
   HttpClient* m_httpClient = nullptr;
   Timer m_suspendTimeoutTimer;
   Timer m_outputPowerOffTimer;
+  /// Confirmation timer: aborts the lock if the compositor does not emit the locked event within the timeout
+  /// (e.g. all outputs disappeared during suspend, leaving the session unlocked).
+  Timer m_lockConfirmationTimer;
   // CLOCK_BOOTTIME millis when the lock flow started; grace expires gracePeriodSeconds after it.
   std::int64_t m_lockedAtMillis = 0;
   bool m_graceAllowed = false;

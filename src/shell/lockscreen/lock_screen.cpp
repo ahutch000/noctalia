@@ -49,6 +49,10 @@ namespace {
   // wake keys and never fire lock-screen action shortcuts.
   constexpr std::int64_t kWakeShortcutGuardMillis = 1000;
 
+  // How long to wait for the compositor to confirm the lock (ext_session_lock_v1 locked event)
+  // before aborting. Guards against the session staying unlocked when all outputs disappear.
+  constexpr std::chrono::seconds kLockConfirmationTimeout{5};
+
   Color resolveWallpaperFillColor(const WallpaperConfig& config) {
     // The lockscreen is an ext-session-lock surface: any transparency lets the
     // compositor's "client hasn't painted" fallback (e.g. niri's red) bleed
@@ -192,13 +196,7 @@ bool LockScreen::lock() {
     return false;
   }
   if (!hasUsableOutput(*m_wayland)) {
-    m_lockDeferred = true;
-    kLog.warn("no outputs available for lock screen; lock deferred until an output is connected");
-    // No output can ever show a lock surface, so run any pending post-lock action (e.g. suspend)
-    // immediately instead of holding it until a monitor reconnects.
-    dispatchPendingAfterLocked();
-    flushPendingOutputPowerOff();
-    return true;
+    kLog.debug("no usable outputs; lock proceeds without surfaces, confirmation timer will abort if needed");
   }
 
   m_lockStarting = true;
@@ -207,18 +205,9 @@ bool LockScreen::lock() {
     m_desktopCapturesPrimed = false;
   } else {
     invalidateDesktopCaptures();
-    if (shouldCaptureDesktop()) {
+    if (hasUsableOutput(*m_wayland) && shouldCaptureDesktop()) {
       (void)captureDesktopSnapshots();
     }
-  }
-
-  if (!hasUsableOutput(*m_wayland)) {
-    m_lockStarting = false;
-    m_lockDeferred = true;
-    kLog.warn("outputs disappeared while preparing lock screen; lock deferred until an output is connected");
-    dispatchPendingAfterLocked();
-    flushPendingOutputPowerOff();
-    return true;
   }
 
   if (!m_transitionSuppressed
@@ -247,15 +236,29 @@ bool LockScreen::lock() {
   m_lockPending = true;
   m_lockStarting = false;
   m_locked = false;
+  const std::weak_ptr<void> guard = m_aliveGuard;
+  m_lockConfirmationTimer.start(
+      std::chrono::duration_cast<std::chrono::milliseconds>(kLockConfirmationTimeout), [this, guard] {
+        if (guard.expired()) {
+          return;
+        }
+        if (!m_lockPending || m_locked) {
+          return;
+        }
+        kLog.warn("session lock not confirmed by compositor before the confirmation timeout; aborting lock");
+        resetLockState();
+        notifyLockAborted();
+      }
+  );
   clearSensitiveString(m_password);
   m_status = i18n::tr("lockscreen.waiting");
   m_statusIsError = false;
   syncInstances();
   if (m_instances.empty()) {
-    kLog.warn("no outputs available for lock screen");
-    resetLockState();
-    notifyLockAborted();
-    return false;
+    m_lockDeferred = true;
+    kLog.debug("no outputs available for lock screen; lock deferred, confirmation timer armed");
+  } else {
+    m_lockDeferred = false;
   }
   wl_display_flush(m_wayland->display());
   kLog.info("session lock requested");
@@ -264,6 +267,7 @@ bool LockScreen::lock() {
 
 void LockScreen::unlock() {
   m_lockDeferred = false;
+  m_lockConfirmationTimer.stop();
   cancelPendingAfterLocked();
   cancelOutputPowerOff();
   if (!isActive()) {
@@ -376,17 +380,9 @@ void LockScreen::forceRepaintAfterResume() {
 void LockScreen::onOutputChange() {
   if (!isActive()) {
     invalidateDesktopCaptures();
-  }
-  if (m_lockDeferred) {
-    if (m_wayland != nullptr && !m_wayland->outputs().empty()) {
-      m_lockDeferred = false;
-      lock();
-    }
     return;
   }
-  if (!isActive()) {
-    return;
-  }
+  m_lockDeferred = false;
   syncInstances();
   applyWallpaperStyleToSurfaces();
   handleSleepReady();
@@ -891,6 +887,8 @@ void LockScreen::handleLocked(void* data, ext_session_lock_v1* /*lock*/) {
   }
   self->m_lockPending = false;
   self->m_locked = true;
+  self->m_lockConfirmationTimer.stop();
+  self->m_lockDeferred = false;
   // Idle status is empty; the surface renders the password hint itself.
   self->m_status.clear();
   self->m_statusIsError = false;
@@ -918,6 +916,7 @@ void LockScreen::handleFinished(void* data, ext_session_lock_v1* /*lock*/) {
   const bool wasLockedInteractive = self->m_locked;
   self->resetGracePeriod();
   self->cancelPendingAfterLocked();
+  self->m_lockConfirmationTimer.stop();
   self->cancelOutputPowerOff();
   self->m_unlockTransitionTimer.stop();
   self->m_unlocking = false;
@@ -1371,6 +1370,7 @@ void LockScreen::resetLockState() {
   cancelOutputPowerOff();
   m_unlockTransitionTimer.stop();
   m_lockDeferred = false;
+  m_lockConfirmationTimer.stop();
   m_lockStarting = false;
   m_transitionSuppressed = false;
   m_unlocking = false;

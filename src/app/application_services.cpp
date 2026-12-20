@@ -1292,8 +1292,8 @@ void Application::initSystemBusServices() {
               }
               return;
             }
-            // Deferred lock (no outputs yet) never reaches SessionLocked; do not block sleep.
-            // lock() re-armed grace above; a sleep-bound lock must never offer it.
+            // lock() creates m_lock even with zero outputs; isActive() holds the sleep-delay inhibitor until
+            // handleLocked() confirms or the confirmation timeout aborts via notifyLockAborted().
             m_lockScreen.prepareForSleep();
             if (!m_lockScreen.isActive()) {
               m_releaseSleepDelayWhenLocked = false;

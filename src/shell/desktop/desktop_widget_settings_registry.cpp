@@ -351,7 +351,10 @@ namespace desktop_settings {
       auto albumArtBlur = intSpec("album_art_blur", 24, 0.0, 96.0, 4.0);
       albumArtBlur.visibleWhen = WidgetSettingVisibility{"album_art_background", {"true"}};
       add(std::move(albumArtBlur));
-      add(boolSpec("audio_visualizer", false));
+      add(boolSpec("album_art_only", false));
+      auto audioVisualizer = boolSpec("audio_visualizer", false);
+      audioVisualizer.visibleWhen = WidgetSettingVisibility{"album_art_only", {"false"}};
+      add(std::move(audioVisualizer));
       add(boolSpec("hide_when_no_media", false));
     } else if (type == "label") {
       add(stringSpec("title", "Title"));

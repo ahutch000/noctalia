@@ -55,7 +55,7 @@ DesktopMediaPlayerWidget::DesktopMediaPlayerWidget(
       m_color(options.color), m_shadow(options.shadow), m_hideWhenNoMedia(options.hideWhenNoMedia),
       m_albumArtBackground(options.albumArtBackground),
       m_albumArtBlur(std::clamp(options.albumArtBlur, 0, kMaxBackgroundBlurRadius)),
-      m_audioVisualizerEnabled(options.audioVisualizer) {}
+      m_audioVisualizerEnabled(options.audioVisualizer), m_albumArtOnly(options.albumArtOnly) {}
 
 DesktopMediaPlayerWidget::~DesktopMediaPlayerWidget() {
   if (m_spectrum != nullptr && m_spectrumListenerId != 0) {
@@ -261,6 +261,14 @@ bool DesktopMediaPlayerWidget::applySetting(
     }
     return false;
   }
+  if (key == "album_art_only") {
+    if (const auto* v = std::get_if<bool>(&value)) {
+      m_albumArtOnly = *v;
+      requestLayout();
+      return true;
+    }
+    return false;
+  }
   return DesktopWidget::applySetting(key, value, allSettings, renderer);
 }
 
@@ -295,6 +303,27 @@ void DesktopMediaPlayerWidget::doLayout(Renderer& renderer) {
 
   applyVisibility();
   sync(renderer);
+
+  // album_art_only hides title, artist, and playback controls so they consume no layout space.
+  const bool showMetadata = !m_albumArtOnly;
+  if (m_title != nullptr) {
+    m_title->setVisible(showMetadata);
+  }
+  if (m_artist != nullptr) {
+    m_artist->setVisible(showMetadata && !m_lastArtist.empty());
+  }
+  if (m_controls != nullptr) {
+    m_controls->setVisible(showMetadata);
+  }
+  if (m_playPause != nullptr) {
+    m_playPause->setVisible(showMetadata);
+  }
+  if (m_prev != nullptr) {
+    m_prev->setVisible(showMetadata && m_lastCanGoPrevious);
+  }
+  if (m_next != nullptr) {
+    m_next->setVisible(showMetadata && m_lastCanGoNext);
+  }
 
   const float scale = contentScale();
   const float innerWidth = boxInnerWidth();
@@ -342,7 +371,11 @@ void DesktopMediaPlayerWidget::layoutDecorations() {
   m_audioVisualizer->setPosition(root()->x() + m_visualizerX, root()->y() + m_visualizerY);
   m_audioVisualizer->setSize(std::max(1.0F, m_visualizerWidth), std::max(1.0F, m_visualizerHeight));
   m_audioVisualizer->setVisible(
-      m_audioVisualizerEnabled && m_spectrum != nullptr && m_visualizerWidth > 1.0F && m_visualizerHeight > 1.0F
+      !m_albumArtOnly
+      && m_audioVisualizerEnabled
+      && m_spectrum != nullptr
+      && m_visualizerWidth > 1.0F
+      && m_visualizerHeight > 1.0F
   );
 }
 
@@ -381,6 +414,13 @@ void DesktopMediaPlayerWidget::layoutVertical(Renderer& renderer, float scale) {
   m_artwork->setStyleRadius(Style::radiusMd, scale);
   m_artwork->setPosition(0.0F, 0.0F);
 
+  if (m_albumArtOnly) {
+    // Show only the artwork; in boxed mode it is centered at its natural fitted size
+    // rather than stretched to fill the box.
+    root()->setSize(artW, artW);
+    return;
+  }
+
   m_title->setFontSize(fontSize);
   m_title->setMaxWidth(artW);
   m_title->measure(renderer);
@@ -417,6 +457,13 @@ void DesktopMediaPlayerWidget::layoutHorizontal(Renderer& renderer, float scale)
   m_artwork->setSize(artH, artH);
   m_artwork->setStyleRadius(Style::radiusMd, scale);
   m_artwork->setPosition(0.0F, 0.0F);
+
+  if (m_albumArtOnly) {
+    // Show only the artwork; in boxed mode it is centered at its natural fitted size
+    // rather than stretched to fill the box.
+    root()->setSize(artH, artH);
+    return;
+  }
 
   const float textX = artH + spacing;
   const float totalWidth = textX + textWidth;
@@ -657,14 +704,15 @@ void DesktopMediaPlayerWidget::sync(Renderer& renderer) {
 
   m_title->setText(m_lastTitle.empty() ? i18n::tr("desktop-widgets.media.nothing-playing") : m_lastTitle);
   m_artist->setText(m_lastArtist);
-  m_artist->setVisible(!m_lastArtist.empty());
+  m_artist->setVisible(!m_albumArtOnly && !m_lastArtist.empty());
 
   m_playPause->setGlyph(m_lastPlaybackStatus == "Playing" ? "media-pause" : "media-play");
+  m_playPause->setVisible(!m_albumArtOnly);
   if (m_prev != nullptr) {
-    m_prev->setVisible(canGoPrevious);
+    m_prev->setVisible(!m_albumArtOnly && canGoPrevious);
   }
   if (m_next != nullptr) {
-    m_next->setVisible(canGoNext);
+    m_next->setVisible(!m_albumArtOnly && canGoNext);
   }
 
   if (artChanged && m_artPath.empty()) {

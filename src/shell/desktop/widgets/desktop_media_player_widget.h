@@ -27,6 +27,7 @@ public:
     bool albumArtBackground = false;
     int albumArtBlur = 24;
     bool audioVisualizer = false;
+    bool albumArtOnly = false;
   };
 
   DesktopMediaPlayerWidget(MprisService* mpris, HttpClient* httpClient, PipeWireSpectrum* spectrum, Options options);
@@ -73,6 +74,7 @@ private:
   bool m_albumArtBackground = false;
   int m_albumArtBlur = 24;
   bool m_audioVisualizerEnabled = false;
+  bool m_albumArtOnly = false;
   bool m_editorPreview = false;
   bool m_visible = true;
   bool m_visibilityInitialized = false;

@@ -631,6 +631,7 @@
       "settings": {
         "album-art-background": "Album Art Background",
         "album-art-blur": "Album Art Blur",
+        "album-art-only": "Album Art Only",
         "aspect-ratio": "Aspect Ratio",
         "audio-visualizer": "Audio Visualizer",
         "background": "Background",

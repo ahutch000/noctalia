@@ -330,6 +330,7 @@ std::unique_ptr<DesktopWidget> DesktopWidgetFactory::create(
             .albumArtBackground = getBoolSetting(settings, "album_art_background", false),
             .albumArtBlur = getIntSetting(settings, "album_art_blur", 24),
             .audioVisualizer = getBoolSetting(settings, "audio_visualizer", false),
+            .albumArtOnly = getBoolSetting(settings, "album_art_only", false),
         }
     );
     applyCommonSettings(*widget, settings);
